@@ -1,0 +1,11 @@
+build/
+out/
+*.class
+.gradle/
+.idea/
+*.iml
+.DS_Store
+# Built loader (build.sh writes this)
+EdenModLoader.jar
+# Keep the official ASM 9.7.1 jars used at build time
+!tools/lib/*.jar

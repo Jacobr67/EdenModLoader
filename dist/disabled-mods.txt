@@ -1,0 +1,3 @@
+# Put one mod id per line to stop that mod from loading at all (needs a game restart).
+# The id is in the mod's mod.json. Example:
+# example-mod

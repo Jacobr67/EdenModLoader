@@ -1,0 +1,14 @@
+{
+  "_comment": "One build-menu section. 'piece' = 'mod:<file name in data/descriptors without .json>', '#<uid>' or a name from logs\\registry-dump.tsv. 'like' = a piece already in the normal build menu: cost and unlock are copied from it (#132 is the game's Editable Sign). previewScale shrinks the build-menu preview only.",
+  "category": "Example mod",
+  "insertBefore": "Blocks",
+  "entries": [
+    {
+      "piece": "mod:example_sign",
+      "name": "Example Sign (1.5x)",
+      "like": "#132",
+      "description": "Example piece from the Example Mod: an editable sign at 1.5x size.",
+      "previewScale": 0.6667
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "example-mod",
+  "name": "Example Mod",
+  "version": "1.0.0",
+  "author": "Your name",
+  "loaderApi": 2,
+  "description": "Template for modders: adds one piece (the game's editable sign at 1.5x size) to a new 'Example mod' build-menu section and writes hello-world lines to the loader log. Can be switched on/off live in the F8 menu.",
+  "singleplayerOnly": true,
+  "entrypoint": "example.ExampleMod",
+  "data": {
+    "descriptors": ["data/descriptors"],
+    "menu": ["data/menu.json"]
+  }
+}

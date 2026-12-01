@@ -1,0 +1,25 @@
+DESCRIPTOR NOTES (data/descriptors/*.json)
+==========================================
+Same format as the game's own descriptors (inside the game jar: commons/json/events/descriptors).
+Start from mods\example-mod\data\descriptors\example_sign.json or a game descriptor and change:
+
+  Name / Description     text (the build-menu name and description come from menu.json if set there)
+  Uid                    ignored: the loader gives every file a fixed uid from "<mod id>:<file name>",
+                         so DON'T rename a descriptor file or the mod id once pieces are in saves
+  Main.PartUid           which 3D model: Java String.hashCode() of "<Model name> FBX"
+                         (game models, or your own data/models/<Name>.model -> "<Name> FBX")
+  Main.Scale             size factor (example_sign uses 1.5)
+  Main.AngleX/Y/Z        rotation in degrees
+  Main.OffsetX/Y/Z       position offset
+  Main.CustomBehaviourId game behaviour id (0 = plain piece). 35 = the game's Elevator behaviour, whose use / update / matrix are forwarded to code mods (onPieceUse etc.).
+  Main.Parameters        behaviour-specific strings (copy them from the piece you start from)
+  Main.Childrens         optional extra sub-parts (same fields as Main) for multi-part pieces
+  PlaceOnGround, PositionOnGrid, AngleOnGrid   placement behaviour
+  Cost                   ignored for build-menu pieces: menu.json "like" copies cost and unlock
+
+Find game piece names and uids in C:\EdenMods\logs\registry-dump.tsv (written at every start
+while dumpRegistry=true). Compute it with Java  "<Name> FBX".hashCode()  or in Python:
+  def jhash(s):
+      h = 0
+      for c in s: h = (31*h + ord(c)) & 0xFFFFFFFF
+      return h - (1 << 32) if h >= (1 << 31) else h

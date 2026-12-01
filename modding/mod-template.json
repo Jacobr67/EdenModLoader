@@ -1,0 +1,19 @@
+{
+  "_comment": "Copy to mods/<your-id>/mod.json. Only 'id' is required. Keys starting with _ are ignored. Remove what you don't use.",
+  "id": "my-mod",
+  "name": "My Mod",
+  "version": "1.0.0",
+  "author": "Your name",
+  "loaderApi": 2,
+  "description": "Shown in the F8 mod menu.",
+  "singleplayerOnly": true,
+  "_gameBuild": "optional: list of game-jar SHA-256 hashes (or \"any\"); rename to gameBuild to use",
+  "_gameBuildExample": ["be41d0ea44900656b1d3a60fe7a11c987a99dfae6a1a53f04749ef7200669d46"],
+  "loadAfter": [],
+  "_entrypoint": "optional: rename to entrypoint and set your class implementing edenmod.api.EdenMod",
+  "data": {
+    "descriptors": ["data/descriptors"],
+    "menu": ["data/menu.json"],
+    "models": ["data/models"]
+  }
+}

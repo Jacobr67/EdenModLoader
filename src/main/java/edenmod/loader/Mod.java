@@ -22,7 +22,7 @@ public final class Mod {
     public Object instance; // optional entrypoint instance (edenmod.api.EdenMod)
 
     // per-hook switches for code mods: an exception in one callback turns only that callback off
-    public static final int H_FRAME = 1, H_USE = 2, H_UPDATE = 4, H_MATRIX = 8, H_PLACEMENT = 16, H_NEIGHBOURS = 32, H_CHAT = 64;
+    public static final int H_FRAME = 1, H_USE = 2, H_UPDATE = 4, H_MATRIX = 8, H_PLACEMENT = 16, H_NEIGHBOURS = 32, H_CHAT = 64, H_FRAME_END = 128, H_CAMERA = 256, H_VEHICLE = 512, H_GBUFFER = 1024;
     private volatile int hooksOff;
     public boolean hookOff(int h) { return (hooksOff & h) != 0; }
     public synchronized void hookFailed(int h, String what, Throwable t) {

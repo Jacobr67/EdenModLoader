@@ -15,7 +15,7 @@ import java.util.List;
 
 /** Java agent entry (-javaagent:EdenModLoader.jar). Never lets an error escape into the game. */
 public final class Agent {
-    public static final String VERSION = "0.7.2";
+    public static final String VERSION = "0.9.6";
     private static Config cfg;
 
     /** EdenLoader.jar is in the game folder (user.dir). */
@@ -30,15 +30,17 @@ public final class Agent {
     public static void premain(String args, Instrumentation inst) {
         try {
             File jar = new File(Agent.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-            File home = jar.getParentFile();
+            File base = jar.getParentFile();
+            File home = BuildHome.choose(base);
             cfg = new Config(home);
             Log.init(cfg.logsDir, cfg.logKeep);
+            Log.info("Folder choice: " + BuildHome.note);
             detectEdenLoader(cfg);
             Log.info("Eden Mod Loader " + VERSION + " starting. Java " + System.getProperty("java.version")
                     + ", game folder " + System.getProperty("user.dir") + ", loader folder " + home
                     + ", menu key " + Config.menuKeyLabel()
                     + ", " + edenLoaderStatus);
-            if (new File(home, "DISABLED").exists()) { Log.info("DISABLED file found - not doing anything"); return; }
+            if (new File(home, "DISABLED").exists() || new File(base, "DISABLED").exists()) { Log.info("DISABLED file found - not doing anything"); return; }
             Status.file = new File(cfg.logsDir, "status.txt");
             Dumper.enabled = cfg.dumpRegistry;
             Dumper.dir = cfg.logsDir;
@@ -113,8 +115,8 @@ public final class Agent {
     static final class Transformer implements ClassFileTransformer {
         private volatile boolean buildChecked;
         private volatile boolean loggedLoader;
-        private volatile boolean elementDone, registryDone, modelDone, behaviourDone, appDone, chatDone, placementDone, compartmentDone;
-        private volatile boolean elementFailed, registryFailed, modelFailed, behaviourFailed, appFailed, chatFailed, placementFailed, compartmentFailed;
+        private volatile boolean elementDone, registryDone, modelDone, behaviourDone, appDone, chatDone, placementDone, compartmentDone, vehicleDone, screenDone;
+        private volatile boolean elementFailed, registryFailed, modelFailed, behaviourFailed, appFailed, chatFailed, placementFailed, compartmentFailed, vehicleFailed, screenFailed;
         private final List<String> hooks = new ArrayList<>();
 
         @Override
@@ -156,6 +158,10 @@ public final class Agent {
                     out = Patcher2.patchCompartmentClass(bytes, notes);
                     report("compartment neighbours", name, out != null, notes);
                     if (out != null) compartmentDone = true; else compartmentFailed = true;
+                } else if (!vehicleDone && !vehicleFailed && GameMap.buildExact && Patcher2.VEHICLE.equals(name)) {
+                    out = Patcher2.patchVehicleClass(bytes, notes);
+                    report("land vehicle update", name, out != null, notes);
+                    if (out != null) vehicleDone = true; else vehicleFailed = true;
                 } else if (!chatDone && !chatFailed && Patcher2.mayBeChatClass(bytes)) {
                     out = Patcher2.patchChatClass(bytes, notes);
                     report("chat command /mods", name, out != null, notes);
@@ -166,6 +172,16 @@ public final class Agent {
                     if (out != null || !noise) report("frame tick (mod menu)", name, out != null, notes);
                     if (out != null) appDone = true;
                     else if (!noise) appFailed = true; // a look-alike with no inject point: stop; a "not the frame class" miss: keep looking
+                }
+                // G-buffer pass (0.9.6: its own check, NOT part of the else-if chain above. In 0.9.5 the app class
+                // matched the screen pre-filter first, answered "not the screen", and the frame tick / F8 menu hook was never tried.)
+                if (out == null && !screenDone && !screenFailed && GameMap.buildExact && Patcher2.mayBeScreenClass(bytes)) {
+                    notes.clear();
+                    out = Patcher2.patchScreenClass(bytes, notes);
+                    boolean noise = notes.stream().anyMatch(x -> x.startsWith("gbuffer: not the screen"));
+                    if (out != null || !noise) report("G-buffer pass", name, out != null, notes);
+                    if (out != null) screenDone = true;
+                    else if (!noise) screenFailed = true;
                 }
                 return MeshBuffers.finish(out, name, bytes);
             } catch (Throwable t) {

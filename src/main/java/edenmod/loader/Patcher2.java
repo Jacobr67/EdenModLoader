@@ -155,7 +155,42 @@ final class Patcher2 implements Opcodes {
         target.instructions.insertBefore(last, new MethodInsnNode(INVOKESTATIC, HOOKS, "onPlacementTarget", "()V", false));
         GameMap.placementClass = cn.name.replace('/', '.');
         GameMap.hookInstalled("placement");
+        patchCamera(cn, notes);
         return Patcher.write(cn);
+    }
+
+    // ---------------------------------------------------------------- main camera (loader 0.8.0; same class as the placement target)
+    static final String PCAM = "com/badlogic/gdx/graphics/PerspectiveCamera";
+
+    /**
+     * The game's camera method (net.osaris.alchemist.l.b(float) in be41d0ea) ends with
+     *   GETSTATIC this.e : PerspectiveCamera ; ICONST_1 ; INVOKEVIRTUAL PerspectiveCamera.update(Z)V ; RETURN
+     * That sequence must exist exactly once in the class. Hooks.onCamera(camera) is called right before it.
+     * A miss only switches this hook off.
+     */
+    static void patchCamera(ClassNode cn, List<String> notes) {
+        MethodNode hit = null; FieldInsnNode load = null; int hits = 0;
+        for (MethodNode m : cn.methods) {
+            for (AbstractInsnNode n = m.instructions.getFirst(); n != null; n = n.getNext()) {
+                if (n.getOpcode() != INVOKEVIRTUAL) continue;
+                MethodInsnNode mi = (MethodInsnNode) n;
+                if (!mi.owner.equals(PCAM) || !mi.name.equals("update") || !mi.desc.equals("(Z)V")) continue;
+                AbstractInsnNode after = Patcher.real(n.getNext());
+                if (after == null || after.getOpcode() != RETURN) continue;
+                AbstractInsnNode one = n.getPrevious(); while (one != null && one.getOpcode() < 0) one = one.getPrevious();
+                AbstractInsnNode get = one == null ? null : one.getPrevious(); while (get != null && get.getOpcode() < 0) get = get.getPrevious();
+                if (one == null || one.getOpcode() != ICONST_1 || get == null || get.getOpcode() != GETSTATIC) continue;
+                FieldInsnNode f = (FieldInsnNode) get;
+                if (!f.owner.equals(cn.name) || !f.desc.equals("L" + PCAM + ";")) continue;
+                hit = m; load = f; hits++;
+            }
+        }
+        if (hits != 1) { notes.add("camera: final camera update found " + hits + " times (camera hook off)"); return; }
+        InsnList il = new InsnList();
+        il.add(new FieldInsnNode(GETSTATIC, load.owner, load.name, load.desc));
+        il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onCamera", "(Ljava/lang/Object;)V", false));
+        hit.instructions.insertBefore(load, il);
+        GameMap.hookInstalled("camera");
     }
 
     // ---------------------------------------------------------------- compartment neighbours (net.osaris.alchemist.b.i, exact build only)
@@ -227,11 +262,97 @@ final class Patcher2 implements Opcodes {
         if (!app || !cn.name.startsWith("net/osaris/alchemist/")) { notes.add("frame: not the ApplicationListener"); return null; }
         MethodNode r = Patcher.method(cn, "render", "()V");
         if (r == null || r.instructions.size() == 0) { notes.add("frame: render() not found"); return null; }
+        // frame end (loader 0.8.0): before every return of render(), after the screen and its HUD are drawn
+        int ends = 0;
+        for (AbstractInsnNode n = r.instructions.getFirst(); n != null; n = n.getNext()) {
+            if (n.getOpcode() != RETURN) continue;
+            r.instructions.insertBefore(n, new MethodInsnNode(INVOKESTATIC, HOOKS, "onFrameEnd", "()V", false));
+            ends++;
+        }
         r.instructions.insert(new MethodInsnNode(INVOKESTATIC, HOOKS, "onFrame", "()V", false));
         GameMap.appClass = cn.name.replace('/', '.');
         GameMap.hookInstalled("frame");
+        if (ends > 0) GameMap.hookInstalled("frameEnd"); else notes.add("frameEnd: render() has no return");
+        return Patcher.write(cn);
+    }
+
+    // ---------------------------------------------------------------- land vehicle driving step (net.osaris.alchemist.c.eb, exact build only, loader 0.9.0)
+    static final String VEHICLE = "net/osaris/alchemist/c/eb";
+
+    /** e(float dt, boolean): the drive / engine-sound step of every land vehicle, run before the vehicle moves.
+     *  Hook before every return: Hooks.onVehicleUpdate(this, dt). */
+    static byte[] patchVehicleClass(byte[] bytes, List<String> notes) {
+        ClassNode cn = Patcher.read(bytes);
+        boolean speed = false, bank = false;
+        for (org.objectweb.asm.tree.FieldNode f : cn.fields) {
+            if (f.name.equals("cM") && f.desc.equals("F")) speed = true;
+            if (f.name.equals("cT") && f.desc.equals("I")) bank = true;
+        }
+        if (!speed || !bank) { notes.add("vehicle: tuning fields not found"); return null; }
+        MethodNode target = null; int hits = 0;
+        for (MethodNode m : cn.methods) {
+            if ((m.access & ACC_STATIC) == 0 && m.name.equals("e") && m.desc.equals("(FZ)V")) { target = m; hits++; }
+        }
+        if (hits != 1) { notes.add("vehicle: drive step found " + hits + " times"); return null; }
+        int returns = 0;
+        for (AbstractInsnNode n = target.instructions.getFirst(); n != null; n = n.getNext()) {
+            if (n.getOpcode() != RETURN) continue;
+            InsnList il = new InsnList();
+            il.add(new VarInsnNode(ALOAD, 0));
+            il.add(new VarInsnNode(FLOAD, 1));
+            il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onVehicleUpdate", "(Ljava/lang/Object;F)V", false));
+            target.instructions.insertBefore(n, il);
+            returns++;
+        }
+        if (returns == 0) { notes.add("vehicle: drive step has no return"); return null; }
+        GameMap.vehicleClass = cn.name.replace('/', '.');
+        GameMap.hookInstalled("vehicle");
         return Patcher.write(cn);
     }
 
     @SuppressWarnings("unused") private static List<String> none() { return new ArrayList<>(); }
+
+    // ---------------------------------------------------------------- G-buffer pass (loader 0.9.5; the in-game screen, net.osaris.alchemist.u in be41d0ea and 4d5b6abb)
+    static final String DFB = "com/badlogic/gdx/graphics/glutils/DeferredFrameBuffer";
+
+    static boolean mayBeScreenClass(byte[] b) {
+        String s = str(b);
+        return s.contains(DFB) && s.contains("com/badlogic/gdx/Screen");
+    }
+
+    /**
+     * In the screen's render method the world is drawn as
+     *   GETSTATIC X.r : DeferredFrameBuffer ; INVOKEVIRTUAL begin()V ... geometry ... GETSTATIC X.r ; INVOKEVIRTUAL end()V
+     * Exactly one method of the class must call both begin()V and end()V on a DeferredFrameBuffer, and end() exactly once,
+     * on a GETSTATIC of the same static field as begin(). Hooks.onGBufferPass() goes right before that GETSTATIC
+     * (empty operand stack there). A miss only switches this hook off; "not the screen" lets the agent keep looking.
+     */
+    static byte[] patchScreenClass(byte[] bytes, List<String> notes) {
+        ClassNode cn = Patcher.read(bytes);
+        boolean screen = cn.interfaces != null && cn.interfaces.contains("com/badlogic/gdx/Screen");
+        if (!screen || !cn.name.startsWith("net/osaris/alchemist/")) { notes.add("gbuffer: not the screen class"); return null; }
+        MethodNode hit = null; FieldInsnNode recv = null; int methods = 0;
+        for (MethodNode m : cn.methods) {
+            FieldInsnNode beginRecv = null, endRecv = null; int begins = 0, ends = 0;
+            for (AbstractInsnNode n = m.instructions.getFirst(); n != null; n = n.getNext()) {
+                if (n.getOpcode() != INVOKEVIRTUAL) continue;
+                MethodInsnNode mi = (MethodInsnNode) n;
+                if (!mi.owner.equals(DFB) || !mi.desc.equals("()V")) continue;
+                AbstractInsnNode p = n.getPrevious(); while (p != null && p.getOpcode() < 0) p = p.getPrevious();
+                FieldInsnNode f = p != null && p.getOpcode() == GETSTATIC ? (FieldInsnNode) p : null;
+                if (mi.name.equals("begin")) { begins++; beginRecv = f; }
+                else if (mi.name.equals("end")) { ends++; endRecv = f; }
+            }
+            if (begins == 0 && ends == 0) continue;
+            methods++;
+            if (begins == 1 && ends == 1 && beginRecv != null && endRecv != null && beginRecv.owner.equals(endRecv.owner)
+                    && beginRecv.name.equals(endRecv.name) && endRecv.desc.equals("L" + DFB + ";")) { hit = m; recv = endRecv; }
+        }
+        if (methods == 0) { notes.add("gbuffer: not the screen class (no G-buffer use)"); return null; }
+        if (methods != 1 || hit == null) { notes.add("gbuffer: G-buffer begin/end pattern found in " + methods + " methods, unique match " + (hit != null)); return null; }
+        hit.instructions.insertBefore(recv, new MethodInsnNode(INVOKESTATIC, HOOKS, "onGBufferPass", "()V", false));
+        GameMap.screenClass = cn.name.replace('/', '.');
+        GameMap.hookInstalled("gbufferPass");
+        return Patcher.write(cn);
+    }
 }

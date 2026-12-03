@@ -1,7 +1,9 @@
 EDEN MOD LOADER (standalone) - EdenMods
 =======================================
-Loader version 0.7.2 (loader API 2). Singleplayer only. Made and tested for the game build
-installed on 2026-11-30 (v1.11, game jar SHA-256 be41d0ea...6d46).
+Loader version 0.9.6 (loader API 5). Singleplayer only. Made and tested for the game build
+installed on 2026-11-30 (v1.11, game jar SHA-256 be41d0ea...6d46). Also supports the Steam beta
+build 27088052 (game jar of 2026-12-02, SHA-256 4d5b6abb...d976); its hooks were checked offline
+against that jar.
 
 This package is the bare loader with ONE small example mod (mods\example-mod). Content mods
 (Perimeter, Elevators, Minecraft HUD, ...) are separate downloads.
@@ -10,7 +12,7 @@ The loader NEVER changes anything in the game folder. It is a Java agent that ru
 game while it plays, and only when the game is started through launch.vbs or launch.bat. Remove
 the Steam launch line (or create a DISABLED file) and the game is 100% vanilla again.
 
-This is an unofficial fan tool. It is not made or supported by Osaris Games. Mods made with it
+Unofficial community project for Eden Crafters. Not affiliated with, endorsed by or supported by Osaris Games. Mods made with it
 are used at your own risk; please follow the game's terms (the standard Steam EULA).
 
 
@@ -54,19 +56,20 @@ is already in the game folder, it starts their java command instead, with our -j
 (see EDENLOADER below). Nothing system-wide is changed, and nothing is written to the game
 folder. The 32-bit EdenCrafters32.exe uses Java 8 and always starts without mods.
 
-UPDATE FROM 0.7.x
+UPDATE FROM 0.7.x, 0.8.x, 0.9.0 OR 0.9.1
 1. Close the game completely.
 2. Copy ONLY EdenMods\EdenModLoader.jar from the zip into C:\EdenMods and replace the old file.
    Don't unzip the whole package over your existing folder: that resets mod-switches.txt and
    disabled-mods.txt.
 3. The Steam launch options stay the same.
-4. Start the game. C:\EdenMods\logs\status.txt should say loader 0.7.2 and "bigger mesh buffer".
+4. Start the game. C:\EdenMods\logs\status.txt should say loader 0.9.6, and its Hooks line should list
+   "frame end", "camera", "land vehicle update" and "G-buffer pass".
 
 
 IN-GAME MOD MENU (F8 or /mods)
 ------------------------------
 Press F8 while playing (no other window open; on laptops maybe Fn+F8) or type /mods (also
-/modmenu or /edenmods) in the chat. The "Eden Mods" window lists every mod; click one to switch it.
+/modmenu or /edenmods) in the chat. The "Eden Mods" window lists every loaded mod; click one to switch it. If more than six mods are installed, the list is split into pages of six. Use Prev/Next, the left/right or page keys, or [ and ].
 The key is set in loader.properties as menuKey=F8 (F1–F12, or a libGDX key number). /mods always
 works. Change it to F7 or F9 if another mod also uses F8 (for example PROJECTZ GiveMenu).
 - Loaded mods switch ON/OFF live. OFF removes the mod's build-menu entries (re-open the build
@@ -171,7 +174,8 @@ mod.json fields:
   "version"          free text (default "0")
   "author"           free text (informational)
   "description"      shown in the F8 menu
-  "loaderApi"        1 or 2 (2 = uses the loader API 2 hooks below; needs loader 0.7.0+).
+  "loaderApi"        1, 2, 3 or 4 (2 = loader API 2 hooks, loader 0.7.0+; 3 = onFrameEnd / onCamera,
+                     loader 0.8.0+; 4 = onVehicleUpdate / ModApi.addGameSounds, loader 0.9.0+).
                      A mod asking for a higher number than the loader has is skipped.
   "gameBuild"        optional list of game-jar SHA-256 hashes the mod works on (or "any").
                      If given and the running game isn't listed, the mod is switched off.
@@ -247,6 +251,18 @@ Callbacks (edenmod.api.EdenMod)                  hook name               loader 
   onChatCommand(cmd)                             chat                    2
       /cmd typed in the chat (without the slash); return true = handled.
       /mods, /modmenu and /edenmods belong to the loader
+  onFrameEnd()                                   frameEnd                3  (exact build)
+      end of every frame, after the world AND the game's HUD were drawn, right before the frame
+      is shown: draw your own overlays (own libGDX SpriteBatch) or read the finished frame
+      (screenshots). Also runs on loading screens: check that a world is running
+  onCamera(camera)                               camera                  3  (exact build)
+      the game positioned its main PerspectiveCamera for this frame (right before
+      camera.update(true)): change position / direction / up / fieldOfView for free cameras or
+      photo modes. Position is in render space (world position + the game's floating origin)
+  onVehicleUpdate(vehicle, dt)                   vehicle                 4  (exact build)
+      end of the game's drive step of one land vehicle (net.osaris.alchemist.c.eb: rover, car and
+      mod vehicles with "ClassId": 8 or 9), for every placed vehicle: change handling, seats,
+      engine-sound bank, height (floating). Called often, keep it cheap
 
 Helpers (edenmod.api.ModApi):
   isOn(modId)                   false while the mod is switched OFF in the F8 menu
@@ -255,6 +271,9 @@ Helpers (edenmod.api.ModApi):
   hookReady(name)               whether a hook (names above) was installed in this game build
   exactGameBuild(), gameBuild() exact known build?, SHA-256 of the running game jar
   loaderVersion(), LOADER_API, BEHAVIOUR_ELEVATOR
+  addGameSounds(modId, files...)  loader 0.9.0+: load your sound files (ogg / wav) into free slots of
+                                the game's sound table (108..127); returns the first slot or -1. A
+                                vehicle engine bank of 4 files (idle, low, mid, high) = first slot - 49
   log / warn / error(modId, ...)  write to the loader log
 Rules:
 - Callbacks run on the game thread. They are delivered even while your mod is switched OFF in
@@ -277,15 +296,62 @@ Rules:
 WHAT THE LOADER PATCHES (IN MEMORY ONLY)
 ----------------------------------------
 While the game runs, the loader adds calls into game classes in memory: descriptor loading,
-build menu, model pack loading, frame tick, chat, the game's Elevator behaviour (use / update /
-sub-part matrix), the build placement target and the base compartment neighbour lookup. With
+build menu, model pack loading, frame tick and frame end, the main camera, chat, the game's Elevator behaviour (use / update /
+sub-part matrix), the land-vehicle drive step, the build placement target and the base compartment neighbour lookup. With
 no code mod listening these calls do nothing. Every hook is found by text anchors, checked
 against the game build, and wrapped so an error only switches that part off; the game keeps
 running. Nothing is ever written to the game folder. The loader contains no mod-specific code.
 
 VERSION HISTORY
+- 0.9.6: fix for 0.9.5, which lost the F8 mod menu (frame tick hook) on both game builds because the G-buffer hook check swallowed the game class that carries the frame hook. Nothing else changed.
+- 0.9.5: loader API 5 - onGBufferPass: code mods can draw their own 3D meshes in the game's deferred geometry pass (lit, fogged and depth-sorted like game objects). The hook is found by text anchors on both supported builds and switches itself off on any error. Keeps the per-build data folders of 0.9.4. Backward compatible.
+- 0.9.4: one data folder per game build. On the Steam beta build (jar sha256 4d5b6abb...) the loader started from C:\EdenMods uses the folder "EdenMods [BETA]" next to it for loader.properties, mods, disabled-mods.txt, mod-switches.txt, logs and backups; every other build keeps using the loader folder. Optional build-homes.txt overrides this. No launch option changes. Same loader API 4. Backward compatible.
+- 0.9.3: beta support - the Steam beta build 27088052 (game jar of 2026-12-02) is a known build, with its own F8 menu classes. Same loader API 4. Backward compatible.
+- 0.9.2: the F8 mod menu uses pages when more than six mods are installed, so every loaded mod is listed. Same loader API 4 as 0.9.0. Backward compatible.
+- 0.9.1: the F8 mod menu could scroll when more than six mods were installed. Replaced by pages in 0.9.2. Same loader API 4 as 0.9.0.
+- 0.9.0: loader API 4 - onVehicleUpdate (land vehicles) and ModApi.addGameSounds. Backward compatible.
+- 0.8.0: loader API 3 - onFrameEnd (overlays, screenshots) and onCamera (free cameras). Backward compatible.
 - 0.7.2: bigger mesh buffer, so large mods load completely (see below). Backward compatible.
 - 0.7.0: loader API 2 - frame, use, update, matrix, placement, neighbour and chat hooks for code mods.
+
+CHANGES IN 0.9.3
+- Beta support: the Steam beta build 27088052 (game jar of 2026-12-02, SHA-256 4d5b6abb...d976) is
+  now a known game build. Every loader hook was checked offline against that jar and finds the same
+  methods as on the 2026-11-30 build. Not yet tested in a running beta game.
+- The beta renamed many of the game's window classes, so the F8 mod menu ships one set of menu
+  classes per known build and uses the one made for the build that is running.
+- strictVersion stays on by default: unknown builds still start without mods.
+- Mods: a mod whose mod.json lists "gameBuild" only runs on the builds listed there. Code mods that use
+  the game's window or console classes need an update for the beta; ask the mod author.
+- Same loader API as 0.9.0 (API 4). Mods made for 0.7.x to 0.9.2 work unchanged on the 2026-11-30 build.
+
+CHANGES IN 0.9.2
+- The in-game mod menu (F8 or /mods) uses pages when more than six mods are installed. Use Prev/Next,
+  the left/right or page keys, or [ and ]. The window size is unchanged. This replaces the scrollbar
+  in 0.9.1.
+- Same loader API as 0.9.0 (API 4). Mods made for 0.7.x, 0.8.x, 0.9.0 and 0.9.1 work unchanged.
+
+CHANGES IN 0.9.1
+- The in-game mod menu (F8 or /mods) scrolled when more than six mods were installed. Replaced by
+  pages in 0.9.2.
+- Same loader API as 0.9.0 (API 4). Mods made for 0.7.x, 0.8.x and 0.9.0 work unchanged.
+
+CHANGES IN 0.9.0
+- New hook for code mods (loader API 4): onVehicleUpdate(vehicle, dt) runs after the game's drive step
+  of every land vehicle (rover, car, and mod vehicles built on them), so mods can change handling,
+  seats, engine sound and how a vehicle sits on water. status.txt lists it under Hooks as
+  "land vehicle update".
+- ModApi.addGameSounds(modId, files...) loads a mod's own sound files into free slots of the game's
+  sound table, so the game's own systems can play them (for example a vehicle's engine-sound bank).
+- Mods made for 0.7.x and 0.8.x work unchanged. Mods with "loaderApi": 4 need 0.9.0 (older loaders
+  skip them and say why in the log).
+
+CHANGES IN 0.8.0
+- Two new hooks for code mods (loader API 3): onFrameEnd() runs after the whole frame, HUD included,
+  is drawn, so mods can draw their own on-screen displays and take clean screenshots; onCamera(camera)
+  runs after the game placed its main camera, so mods can move the view (photo modes, free cameras).
+- Mods made for 0.7.x work unchanged. Mods with "loaderApi": 3 need 0.8.0 (older loaders skip them
+  and say why in the log).
 
 CHANGES IN 0.7.2
 - Bigger model buffer for mods. The game puts every static model into one shared vertex buffer and one

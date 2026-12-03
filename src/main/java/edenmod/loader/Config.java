@@ -9,10 +9,18 @@ import java.util.Properties;
 import java.util.Set;
 
 public final class Config {
-    /** Game builds this loader version was checked against (SHA-256 of AlchemistPGjar). */
+    /** Game builds this loader version was checked against (SHA-256 of AlchemistPGjar): hash, name, folder of the F8 menu classes
+     *  compiled for that build. The game re-letters some obfuscated classes between builds, so each build gets its own set. */
     public static final String[][] KNOWN_BUILDS = {
-        {"be41d0ea44900656b1d3a60fe7a11c987a99dfae6a1a53f04749ef7200669d46", "game build installed 2026-11-30 (v1.11)"},
+        {"be41d0ea44900656b1d3a60fe7a11c987a99dfae6a1a53f04749ef7200669d46", "game build installed 2026-11-30 (v1.11)", "gamecode"},
+        {"4d5b6abbbc2ae7a9a9ae0f150735ffbf01d37e331d906f701e791110d801d976", "Steam beta buildid 27088052, jar 2026-12-02", "gamecode-4d5b6abb"},
     };
+
+    /** Resource folder of the F8 menu classes for a known build, or null (menu off) for builds only listed in loader.properties. */
+    public static String gameCodeDir(String hash) {
+        for (String[] k : KNOWN_BUILDS) if (k[0].equalsIgnoreCase(hash)) return k[2];
+        return null;
+    }
 
     /** libGDX 1.12 key code for F8 in this game build (F1=131 … F12=142). */
     public static final int DEFAULT_MENU_KEY = 138;

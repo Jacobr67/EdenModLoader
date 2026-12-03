@@ -88,7 +88,7 @@ public final class PackLoader {
                 + "Premain-Class: edenmod.loader.Agent\r\n"
                 + "Can-Retransform-Classes: false\r\n"
                 + "Implementation-Title: EdenModLoader\r\n"
-                + "Implementation-Version: 0.7.2\r\n"
+                + "Implementation-Version: 0.9.6\r\n"
                 + "Created-By: 17.0.21.1 (Eclipse Adoptium)\r\n"
                 + "\r\n";
         if (out.getParent() != null) Files.createDirectories(out.getParent());

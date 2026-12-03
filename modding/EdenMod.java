@@ -20,7 +20,9 @@ import java.util.List;
  * Hooks marked (exact build) only fire when the game build is one this loader was checked against
  * (see {@link ModApi#exactGameBuild()} / {@link ModApi#hookReady(String)}).
  *
- * Loader API 1: onDescriptorsLoaded, onBuildMenu. Loader API 2 (loader 0.7.0): all the others.
+ * Loader API 1: onDescriptorsLoaded, onBuildMenu. Loader API 2 (loader 0.7.0): onFrame ... onChatCommand.
+ * Loader API 3 (loader 0.8.0): onFrameEnd, onCamera.
+ * Loader API 4 (loader 0.9.0): onVehicleUpdate (and ModApi.addGameSounds).
  */
 public interface EdenMod {
     /** After the game (re)loaded its item/building descriptors, and after the loader added all mods' JSON descriptors. */
@@ -69,4 +71,34 @@ public interface EdenMod {
     /** Chat command typed as /cmd (without the slash). Hook name "chat". /mods, /modmenu, /edenmods belong to the loader.
      *  @return true = handled (the game ignores it, later mods are not asked) */
     default boolean onChatCommand(String cmd) { return false; }
+
+    // ------------------------------------------------------------------ loader API 3 (loader 0.8.0)
+
+    /**
+     * End of every rendered frame, after the game has drawn the world AND its HUD, right before the frame is shown
+     * (exact build). Hook name "frameEnd". Use it to draw overlays with your own libGDX SpriteBatch (set its projection
+     * to the screen size; restore nothing - the game sets its own GL state every frame) or to read the finished
+     * frame (screenshots, e.g. com.badlogic.gdx.utils.ScreenUtils.getFrameBufferPixmap). Keep it cheap.
+     * Also called on loading screens: check that a world is running before drawing.
+     */
+    default void onFrameEnd() {}
+
+    /**
+     * The game has positioned its main 3D camera for this frame, right before camera.update(true) (exact build).
+     * Hook name "camera". camera is the game's com.badlogic.gdx.graphics.PerspectiveCamera: change position /
+     * direction / up / fieldOfView to move the view (free cameras, photo modes). Its position is in render space
+     * (world position + the game's floating origin offset). The game's own logic (player, aiming) is not changed.
+     */
+    default void onCamera(Object camera) {}
+
+    // ------------------------------------------------------------------ loader API 4 (loader 0.9.0)
+
+    /**
+     * End of a land vehicle's drive step, every game update of every land vehicle (driven or parked), right before
+     * the vehicle moves (exact build). Hook name "vehicle". vehicle is the game's vehicle entity (rover-type classes);
+     * dt is the step time in seconds. Change its velocity or tuning here (top speed, acceleration, steering, engine
+     * sound bank: see the Vehicles mod source for the field names). Runs often: keep it cheap, return early for
+     * vehicles that are not yours.
+     */
+    default void onVehicleUpdate(Object vehicle, float dt) {}
 }

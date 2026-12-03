@@ -32,7 +32,7 @@ public final class OfflineCheck {
     public static void main(String[] a) throws Exception {
         File jarFile = new File(a[0]);
         Map<String, byte[]> patched = new HashMap<>();
-        int classes = 0, elemCand = 0, regCand = 0;
+        int classes = 0, elemCand = 0, regCand = 0, screenCand = 0, screenPatched = 0;
         List<String> notes = new ArrayList<>();
         try (JarFile jar = new JarFile(jarFile)) {
             for (Enumeration<JarEntry> en = jar.entries(); en.hasMoreElements(); ) {
@@ -55,11 +55,20 @@ public final class OfflineCheck {
                     System.out.println("registry candidate " + n + " -> " + (p != null ? "PATCHED" : "skipped " + nn));
                     if (p != null) patched.put(n, p);
                 }
+                if (edenmod.loader.Patcher2Probe.screen(b)) {
+                    screenCand++;
+                    List<String> nn = new ArrayList<>();
+                    byte[] p = edenmod.loader.Patcher2Probe.patchScreen(b, nn);
+                    System.out.println("screen candidate " + n + " -> " + (p != null ? "PATCHED (G-buffer pass hook)" : "skipped " + nn)
+                            + " earlierBranch=" + edenmod.loader.Patcher2Probe.earlier(b));
+                    if (p != null) { patched.put(n, p); screenPatched++; }
+                }
             }
         }
         System.out.println("scanned " + classes + " game classes; element candidates=" + elemCand + " registry candidates=" + regCand + " patched=" + patched.size());
         System.out.println("GameMap: " + GameMap.summary());
-        boolean ok = patched.size() == 2 && GameMap.menuReady && GameMap.contentReady;
+        System.out.println("G-buffer pass: screen candidates=" + screenCand + " patched=" + screenPatched + " class=" + GameMap.screenClass);
+        boolean ok = patched.size() == 3 && screenPatched == 1 && GameMap.menuReady && GameMap.contentReady;
 
         // ASM verifier, with type info from the game jar + this loader
         URLClassLoader gameCl = new URLClassLoader(new URL[]{jarFile.toURI().toURL()}, OfflineCheck.class.getClassLoader());

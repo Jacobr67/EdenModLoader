@@ -10,7 +10,7 @@ import edenmod.loader.ModManager;
 
 import java.io.File;
 
-/** Helpers for code mods (loader API 2). All methods are safe to call from any callback. */
+/** Helpers for code mods (loader API 2, additions marked with their API level). All methods are safe to call from any callback. */
 public final class ModApi {
     private ModApi() {}
 
@@ -40,8 +40,18 @@ public final class ModApi {
     public static String gameBuild() { return GameMap.gameHash; }
 
     /** Whether a hook was installed in the game: "descriptors", "buildMenu", "models", "frame", "chat",
-     *  "pieceUse", "pieceUpdate", "pieceMatrix", "placement", "compartmentNeighbours". */
+     *  "pieceUse", "pieceUpdate", "pieceMatrix", "placement", "compartmentNeighbours",
+     *  since loader 0.8.0 (API 3) "frameEnd" and "camera", since loader 0.9.0 (API 4) "vehicle". */
     public static boolean hookReady(String hook) { return GameMap.hookReady(hook); }
+
+    /**
+     * API 4 (loader 0.9.0, exact game build): loads your own sound files (.ogg / .wav) into consecutive free slots of
+     * the game's sound table and returns the first slot number, or -1 (reason in the log). Calling it again with the
+     * same files returns the same slot. Call it from onFrame (the game's audio must be ready). Game code that plays
+     * sounds by number then plays yours; e.g. a land vehicle's engine uses the 4 looping slots 49 + bank .. 52 + bank,
+     * so with first = addGameSounds(...) of 4 files, set the vehicle's engine bank to first - 49 in onVehicleUpdate.
+     */
+    public static int addGameSounds(String modId, File... files) { return edenmod.loader.GameSounds.add(modId, files); }
 
     public static void log(String modId, String msg) { Log.info("[" + modId + "] " + msg); }
     public static void warn(String modId, String msg) { Log.warn("[" + modId + "] " + msg); }

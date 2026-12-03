@@ -33,10 +33,12 @@ public final class GameMap {
 
     // --- phase 2 ---
     public static volatile String modelClass;     // o: compiled model packs
+    public static volatile String screenClass;         // in-game screen (u): G-buffer pass hook (0.9.5)
     public static volatile String behaviourClass;      // e.a.u: the game's Elevator behaviour (id 35): use / update / matrix hooks
     public static volatile String compartmentClass;    // b.i: base compartment neighbour lookup hook
     public static volatile String placementClass;      // l: build placement target hook
     public static volatile String appClass;            // a: ApplicationListener (frame tick)
+    public static volatile String vehicleClass;        // c.eb: land vehicle drive step (loader 0.9.0)
     /** names of installed hooks, see edenmod.api.ModApi.hookReady */
     private static final java.util.Set<String> HOOKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     public static void hookInstalled(String name) { HOOKS.add(name); }

@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Game-bound helper classes of the loader itself (the F8 mod menu window) are compiled against this exact game build and stored in
- * the loader jar under gamecode/ as .bin files, so nothing tries to load them unless the build hash matches.
+ * the loader jar as .bin files, one folder per known build (gamecode/ for the 2026-11-30 build, gamecode-4d5b6abb/ for the
+ * 2026-12-02 beta), so nothing tries to load them unless the build hash matches and only the set made for that build is used.
  */
 public final class GameCode {
     private static volatile ClassLoader cl;
@@ -22,10 +23,12 @@ public final class GameCode {
         if (failed || !GameMap.buildExact || GameMap.gameLoader == null) return false;
         synchronized (GameCode.class) {
             if (cl == null && !failed) {
+                final String dir = Config.gameCodeDir(GameMap.gameHash);
+                if (dir == null) { failed = true; Log.warn("No mod menu classes for game build " + GameMap.gameHash + ", F8 menu off"); return false; }
                 cl = new ClassLoader("edenmod-gamecode", GameMap.gameLoader) {
                     @Override protected Class<?> findClass(String name) throws ClassNotFoundException {
                         if (!name.startsWith("edenmod.gamecode.")) throw new ClassNotFoundException(name);
-                        try (InputStream in = GameCode.class.getClassLoader().getResourceAsStream("gamecode/" + name.substring(17).replace('.', '/') + ".bin")) {
+                        try (InputStream in = GameCode.class.getClassLoader().getResourceAsStream(dir + "/" + name.substring(17).replace('.', '/') + ".bin")) {
                             if (in == null) throw new ClassNotFoundException(name);
                             byte[] b = in.readAllBytes();
                             return defineClass(name, b, 0, b.length);

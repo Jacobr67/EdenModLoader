@@ -14,7 +14,7 @@ import java.util.Map;
 import java.util.Set;
 
 public final class ModManager {
-    public static final int LOADER_API = 2;
+    public static final int LOADER_API = 5;
     private static volatile Mod[] CODE_MODS = new Mod[0];
     private static final List<Mod> MODS = new ArrayList<>();
     /** Mods listed in disabled-mods.txt: not loaded at all this session (shown in the mod menu as 'needs restart'). */

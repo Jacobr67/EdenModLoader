@@ -1,4 +1,4 @@
-CREDITS AND LICENSE - EdenMods (Eden Mod Loader 0.7.2)
+CREDITS AND LICENSE - EdenMods (Eden Mod Loader 0.9.6)
 =======================================================
 
 AUTHOR
@@ -46,5 +46,5 @@ GAME CONTENT AND AFFILIATION
   redistributed.
 - At runtime the mods only reference the game's own assets (models, textures, sounds) that are
   already in your game installation.
-- Unofficial community project for Eden Crafters. Not affiliated with, endorsed by or supported
-  by Osaris Games. All game content and trademarks belong to Osaris Games.
+- Unofficial community project for Eden Crafters. Not affiliated with, endorsed by or supported by Osaris Games.
+- All game content and trademarks belong to Osaris Games.

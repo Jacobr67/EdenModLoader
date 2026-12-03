@@ -1,0 +1,50 @@
+CREDITS AND LICENSE - EdenMods (Eden Mod Loader 0.7.2)
+=======================================================
+
+AUTHOR
+- EdenMods (Eden Mod Loader, launchers, F8 mod menu, example mod, documentation):
+  Jacob Rasmussen.
+
+LICENSE
+- EdenMods: All rights reserved unless stated otherwise.
+
+THIRD-PARTY SOFTWARE
+- ASM 9.7.1 (org.ow2.asm: asm, asm-tree, asm-analysis, asm-util), https://asm.ow2.io/
+  Bundled inside EdenModLoader.jar, relocated to the package edenmod.shadow.asm.
+  License: BSD-3-Clause. Full license text:
+
+ ASM: a very small and fast Java bytecode manipulation framework
+ Copyright (c) 2000-2011 INRIA, France Telecom
+ All rights reserved.
+
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions
+ are met:
+ 1. Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+ 2. Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+ 3. Neither the name of the copyright holders nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+ LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
+ THE POSSIBILITY OF SUCH DAMAGE.
+
+GAME CONTENT AND AFFILIATION
+- No Osaris Games files are included in this download. No game files are copied, modified or
+  redistributed.
+- At runtime the mods only reference the game's own assets (models, textures, sounds) that are
+  already in your game installation.
+- Unofficial community project for the game. Not affiliated with, endorsed by or supported
+  by Osaris Games. All game content and trademarks belong to Osaris Games.

@@ -16,6 +16,7 @@ public final class Status {
         if (file == null) return;
         try (PrintWriter w = new PrintWriter(file, StandardCharsets.UTF_8)) {
             w.println("Eden Mod Loader " + Agent.VERSION + " - status at " + LocalDateTime.now().withNano(0));
+            w.println("Loader jar folder: " + BuildHome.base + "   data folder in use (mods, logs, switches): " + BuildHome.chosen);
             w.println("Game jar: " + GameMap.gameJar);
             w.println("EdenLoader: " + Agent.edenLoaderStatus);
             w.println("Game build: " + GameMap.gameHash + (GameMap.buildAccepted ? " (accepted)" : " (NOT accepted - mods inactive)"));

@@ -154,4 +154,44 @@ public final class Hooks {
         }
         return false;
     }
+
+    // ------------------------------------------------------------------ loader API 3
+
+    /** End of every rendered frame (after world + HUD, before the buffer swap). */
+    public static void onFrameEnd() {
+        for (Mod m : ModManager.codeMods()) {
+            if (m.failed || m.hookOff(Mod.H_FRAME_END)) continue;
+            try { ((EdenMod) m.instance).onFrameEnd(); } catch (Throwable t) { m.hookFailed(Mod.H_FRAME_END, "onFrameEnd", t); }
+        }
+    }
+
+    /** The game's main camera was positioned for this frame (before camera.update(true)). */
+    public static void onCamera(Object camera) {
+        if (camera == null) return;
+        for (Mod m : ModManager.codeMods()) {
+            if (m.failed || m.hookOff(Mod.H_CAMERA)) continue;
+            try { ((EdenMod) m.instance).onCamera(camera); } catch (Throwable t) { m.hookFailed(Mod.H_CAMERA, "onCamera", t); }
+        }
+    }
+
+    // ------------------------------------------------------------------ loader API 4
+
+    /** End of a land vehicle's drive step (every update, driven or parked, before it moves). */
+    public static void onVehicleUpdate(Object vehicle, float dt) {
+        if (vehicle == null) return;
+        for (Mod m : ModManager.codeMods()) {
+            if (m.failed || m.hookOff(Mod.H_VEHICLE)) continue;
+            try { ((EdenMod) m.instance).onVehicleUpdate(vehicle, dt); } catch (Throwable t) { m.hookFailed(Mod.H_VEHICLE, "onVehicleUpdate", t); }
+        }
+    }
+
+    // ------------------------------------------------------------------ loader API 5
+
+    /** End of the game's deferred geometry pass, G-buffer still bound (loader 0.9.5). */
+    public static void onGBufferPass() {
+        for (Mod m : ModManager.codeMods()) {
+            if (m.failed || m.hookOff(Mod.H_GBUFFER)) continue;
+            try { ((EdenMod) m.instance).onGBufferPass(); } catch (Throwable t) { m.hookFailed(Mod.H_GBUFFER, "onGBufferPass", t); }
+        }
+    }
 }

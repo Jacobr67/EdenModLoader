@@ -24,7 +24,7 @@ The workflow reads that secret. If it is missing or blank, the run stops with an
 5. Write the release notes before you publish. That text is the Nexus Mods changelog. An empty body fails the run.
 6. Publish the release and leave **Set as a pre-release** unchecked.
 
-The run checks out the tag, builds the jar, and packs the zip from [README-BUILD.md](README-BUILD.md): `EdenModLoader.jar`, `launch.vbs`, `README.txt`, `CREDITS-LICENSE.txt`, `loader.properties`, `disabled-mods.txt`, `mod-switches.txt`, `modding/`, and `mods/example-mod/` as source. It does not include `launch.bat`, extra jars, or loose `.class` files. The zip's top folder is `EdenMods/`.
+The run checks out the tag, builds the jar, and packs the zip from [README-BUILD.md](README-BUILD.md): `EdenModLoader.jar`, `launch.vbs`, `README.txt`, `CREDITS-LICENSE.txt`, `loader.properties`, `disabled-mods.txt`, `mod-switches.txt`, `modding/`, and `mods/example-mod/` as source. It also checks out [ExampleShowcase](https://github.com/Jacobr67/ExampleShowcase) at commit `0631b0dad60c774fc45f44512ec9303d432ffdbf` (tag `v1.0.0`) and packs it as `EdenMods/examples/ShowcaseExample/`: `BUILD.txt`, `build.sh`, the MIT `LICENSE`, and the sources. Prebuilt jars are left out, including the optional ASM tool jars. The packaged `build.sh` downloads those jars from Maven Central and checks `tools/lib/SHA256SUMS`. `launch.bat`, other jars, and loose `.class` files are refused. The zip's top folder is `EdenMods/`.
 
 Nexus Mods receives that zip as a new version of file `8498994` (category `main`). The previous file version is archived, the mod version is updated, and the changelog is posted to mod `39818641801231`. The same zip is then attached to the GitHub Release.
 

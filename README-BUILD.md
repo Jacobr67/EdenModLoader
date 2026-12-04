@@ -71,12 +71,13 @@ EdenMods/CREDITS-LICENSE.txt
 EdenMods/disabled-mods.txt
 EdenMods/mod-switches.txt          (empty)
 EdenMods/mods/example-mod/         (source, data, mod.json, build.cmd — no prebuilt jar)
+EdenMods/examples/ShowcaseExample/ (source: BUILD.txt, build.sh, MIT license, sources — no jars)
 EdenMods/modding/                  (API sources and notes)
 ```
 
 `launch.bat` is an optional console-window launcher. It lives in `dist/launch.bat` in this repository. The recommended Steam launch option uses `launch.vbs` and does not need the `.bat` file.
 
-After `./build.sh`, `./package-release.sh <version>` writes `EdenModLoader-<version>.zip` with this layout (no `launch.bat`). Publishing that zip from a stable GitHub Release is described in [RELEASING.md](RELEASING.md).
+After `./build.sh`, `./package-release.sh <version>` writes `EdenModLoader-<version>.zip` with this layout (no `launch.bat`). Showcase Example is copied from [ExampleShowcase](https://github.com/Jacobr67/ExampleShowcase) at the commit pinned in `package-release.sh` and in `.github/workflows/publish-nexus.yml`. Its ASM tool jars are left out. Publishing that zip from a stable GitHub Release is described in [RELEASING.md](RELEASING.md).
 
 ## Tests you can do after building
 

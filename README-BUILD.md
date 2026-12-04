@@ -76,6 +76,8 @@ EdenMods/modding/                  (API sources and notes)
 
 `launch.bat` is an optional console-window launcher. It lives in `dist/launch.bat` in this repository. The recommended Steam launch option uses `launch.vbs` and does not need the `.bat` file.
 
+After `./build.sh`, `./package-release.sh <version>` writes `EdenModLoader-<version>.zip` with this layout (no `launch.bat`). Publishing that zip from a stable GitHub Release is described in [RELEASING.md](RELEASING.md).
+
 ## Tests you can do after building
 
 - `C:\EdenMods\logs\status.txt` should say loader 0.9.6 and list `bigger mesh buffer`, `frame end`, `camera`, `land vehicle update` and `G-buffer pass`.

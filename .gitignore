@@ -7,6 +7,8 @@ out/
 .DS_Store
 # Built loader (build.sh writes this)
 EdenModLoader.jar
+# Release zip (package-release.sh writes this)
+EdenModLoader-*.zip
 # Keep the official ASM 9.7.1 jars used at build time
 !tools/lib/*.jar
 # Built jar inside a local standalone tree (do not upload)
